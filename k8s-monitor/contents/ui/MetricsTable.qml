@@ -7,13 +7,19 @@ import org.kde.kirigami as Kirigami
 ColumnLayout {
     id: metricsRoot
 
-    property var model
-    property var columns: []  // [{role, label, flex}]
+    property var sourceData: []   // JS array from model layer — input
+    property var columns: []      // [{role, label, flex}]
     property string emptyText: i18n("No data")
 
-    // Sort state
+    // Sort state (persists across refreshes)
     property string sortRole: ""
     property bool sortAscending: true
+
+    // Internal display model (the view-model layer)
+    ListModel { id: displayModel }
+
+    // Re-apply sort whenever source data changes
+    onSourceDataChanged: rebuildDisplayModel()
 
     spacing: 0
 
@@ -39,7 +45,7 @@ ColumnLayout {
                         metricsRoot.sortRole = modelData.role
                         metricsRoot.sortAscending = true
                     }
-                    sortModel()
+                    rebuildDisplayModel()
                 }
 
                 PlasmaComponents.Label {
@@ -58,15 +64,13 @@ ColumnLayout {
     }
 
     // ── Separator ──
-    Kirigami.Separator {
-        Layout.fillWidth: true
-    }
+    Kirigami.Separator { Layout.fillWidth: true }
 
     // ── Empty state ──
     PlasmaExtras.PlaceholderMessage {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: metricsRoot.model.count === 0
+        visible: displayModel.count === 0
         text: metricsRoot.emptyText
         iconName: "edit-none"
     }
@@ -75,11 +79,11 @@ ColumnLayout {
     PlasmaComponents.ScrollView {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: metricsRoot.model.count > 0
+        visible: displayModel.count > 0
 
         ListView {
             id: listView
-            model: metricsRoot.model
+            model: displayModel
             clip: true
 
             delegate: Rectangle {
@@ -87,9 +91,10 @@ ColumnLayout {
                 required property int index
                 width: listView.width
                 height: rowLayout.implicitHeight + Kirigami.Units.smallSpacing * 2
-                color: rowDelegate.index % 2 === 0 ? "transparent" : Qt.rgba(Kirigami.Theme.textColor.r,
-                                                                   Kirigami.Theme.textColor.g,
-                                                                   Kirigami.Theme.textColor.b, 0.04)
+                color: rowDelegate.index % 2 === 0 ? "transparent"
+                    : Qt.rgba(Kirigami.Theme.textColor.r,
+                              Kirigami.Theme.textColor.g,
+                              Kirigami.Theme.textColor.b, 0.04)
 
                 RowLayout {
                     id: rowLayout
@@ -106,7 +111,7 @@ ColumnLayout {
                         model: metricsRoot.columns
                         PlasmaComponents.Label {
                             property string cellValue: {
-                                var v = listView.model.get(rowDelegate.index)
+                                var v = displayModel.get(rowDelegate.index)
                                 return v ? (v[modelData.role] !== undefined ? String(v[modelData.role]) : "") : ""
                             }
                             text: cellValue
@@ -122,45 +127,44 @@ ColumnLayout {
         }
     }
 
-    // ── Sort logic ──
-    function sortModel() {
-        var role = metricsRoot.sortRole
-        if (!role || metricsRoot.model.count <= 1) return
-
-        // Extract items into plain JS objects (deep copy — model.get() returns live refs)
+    // ── ViewModel logic: copy source → sort → display ──
+    function rebuildDisplayModel() {
+        // Copy source data into a plain JS array
         var items = []
-        for (var i = 0; i < metricsRoot.model.count; i++) {
-            var src = metricsRoot.model.get(i)
+        for (var i = 0; i < sourceData.length; i++) {
             var copy = {}
-            for (var c = 0; c < metricsRoot.columns.length; c++) {
-                var r = metricsRoot.columns[c].role
-                copy[r] = src[r] !== undefined ? src[r] : ""
+            for (var c = 0; c < columns.length; c++) {
+                var r = columns[c].role
+                copy[r] = sourceData[i][r] !== undefined ? sourceData[i][r] : ""
             }
             items.push(copy)
         }
 
-        items.sort(function(a, b) {
-            var va = a[role] !== undefined ? a[role] : ""
-            var vb = b[role] !== undefined ? b[role] : ""
+        // Apply sort if active
+        if (sortRole) {
+            var role = sortRole
+            var asc = sortAscending
+            items.sort(function(a, b) {
+                var va = a[role] !== undefined ? a[role] : ""
+                var vb = b[role] !== undefined ? b[role] : ""
 
-            // Try numeric comparison (strip units like "m", "Mi", "%")
-            var na = parseFloat(String(va).replace(/[^0-9.\-]/g, ""))
-            var nb = parseFloat(String(vb).replace(/[^0-9.\-]/g, ""))
+                var na = parseFloat(String(va).replace(/[^0-9.\-]/g, ""))
+                var nb = parseFloat(String(vb).replace(/[^0-9.\-]/g, ""))
 
-            var result
-            if (!isNaN(na) && !isNaN(nb)) {
-                result = na - nb
-            } else {
-                result = String(va).localeCompare(String(vb))
-            }
+                var result
+                if (!isNaN(na) && !isNaN(nb)) {
+                    result = na - nb
+                } else {
+                    result = String(va).localeCompare(String(vb))
+                }
+                return asc ? result : -result
+            })
+        }
 
-            return metricsRoot.sortAscending ? result : -result
-        })
-
-        // Rewrite model in sorted order
-        metricsRoot.model.clear()
+        // Write to display model
+        displayModel.clear()
         for (var j = 0; j < items.length; j++) {
-            metricsRoot.model.append(items[j])
+            displayModel.append(items[j])
         }
     }
 }

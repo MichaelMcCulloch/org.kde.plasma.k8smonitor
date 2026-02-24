@@ -31,13 +31,13 @@ MouseArea {
             PlasmaComponents.Label {
                 text: root.errorText !== "" ? "!" : totalCpu
                 font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                color: unhealthyModel.count > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                color: unhealthyData.length > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             }
 
             PlasmaComponents.Label {
                 text: root.errorText !== "" ? "" : totalMem
                 font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                color: unhealthyModel.count > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                color: unhealthyData.length > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             }
         }
     }

@@ -16,8 +16,8 @@ PlasmoidItem {
     toolTipMainText: i18n("K8s Monitor")
     toolTipSubText: {
         if (errorText !== "") return errorText
-        if (unhealthyModel.count > 0)
-            return i18n("%1 pods · %2 unhealthy", totalPods, unhealthyModel.count)
+        if (unhealthyData.length > 0)
+            return i18n("%1 pods · %2 unhealthy", totalPods, unhealthyData.length)
         return i18n("%1 pods · all healthy", totalPods)
     }
 
@@ -27,11 +27,12 @@ PlasmoidItem {
     property string totalCpu: "0m"
     property string totalMem: "0Mi"
 
-    ListModel { id: nodeModel }
-    ListModel { id: podModel }
-    ListModel { id: namespaceModel }
-    ListModel { id: deploymentModel }
-    ListModel { id: unhealthyModel }
+    // ── Source data (JS arrays — the Model layer) ──
+    property var nodeData: []
+    property var podData: []
+    property var namespaceData: []
+    property var deploymentData: []
+    property var unhealthyData: []
 
     Plasma5Support.DataSource {
         id: executable
@@ -49,18 +50,18 @@ PlasmoidItem {
                     errorText = ""
                     totalPods = r.total || 0
 
-                    fillModel(nodeModel, r.nodes || [])
-                    fillModel(podModel, r.pods || [])
-                    fillModel(namespaceModel, r.namespaces || [])
-                    fillModel(deploymentModel, r.deployments || [])
-                    fillModel(unhealthyModel, r.unhealthy || [])
+                    // Update source arrays (triggers MetricsTable rebinds)
+                    nodeData = r.nodes || []
+                    podData = r.pods || []
+                    namespaceData = r.namespaces || []
+                    deploymentData = r.deployments || []
+                    unhealthyData = r.unhealthy || []
 
                     // Sum CPU/mem across nodes
                     var cpuSum = 0, memSum = 0
-                    var nodes = r.nodes || []
-                    for (var i = 0; i < nodes.length; i++) {
-                        cpuSum += parseInt(String(nodes[i].cpu).replace(/[^0-9]/g, "")) || 0
-                        memSum += parseInt(String(nodes[i].mem).replace(/[^0-9]/g, "")) || 0
+                    for (var i = 0; i < nodeData.length; i++) {
+                        cpuSum += parseInt(String(nodeData[i].cpu).replace(/[^0-9]/g, "")) || 0
+                        memSum += parseInt(String(nodeData[i].mem).replace(/[^0-9]/g, "")) || 0
                     }
                     totalCpu = cpuSum >= 1000 ? (cpuSum / 1000).toFixed(1) + "c" : cpuSum + "m"
                     totalMem = memSum >= 1024 ? (memSum / 1024).toFixed(1) + "Gi" : memSum + "Mi"
@@ -101,12 +102,5 @@ PlasmoidItem {
         if (scriptPath.startsWith("file://")) scriptPath = scriptPath.substring(7)
         var kubeConfig = plasmoid.configuration.kubeConfig || ""
         executable.exec("bash '" + scriptPath + "' '" + kubeConfig + "'")
-    }
-
-    function fillModel(model, arr) {
-        model.clear()
-        for (var i = 0; i < arr.length; i++) {
-            model.append(arr[i])
-        }
     }
 }

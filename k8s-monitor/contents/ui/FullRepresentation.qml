@@ -20,15 +20,15 @@ PlasmaExtras.Representation {
             // ── Unhealthy banner ──
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                visible: unhealthyModel.count > 0
+                visible: unhealthyData.length > 0
                 type: Kirigami.MessageType.Error
                 text: {
                     var names = []
-                    for (var i = 0; i < unhealthyModel.count; i++)
-                        names.push(unhealthyModel.get(i).name)
+                    for (var i = 0; i < unhealthyData.length; i++)
+                        names.push(unhealthyData[i].name)
                     return i18np("%1 unhealthy pod: %2",
                                 "%1 unhealthy pods: %2",
-                                unhealthyModel.count,
+                                unhealthyData.length,
                                 names.join(", "))
                 }
             }
@@ -91,7 +91,7 @@ PlasmaExtras.Representation {
 
         // ═══ Nodes ═══
         MetricsTable {
-            model: nodeModel
+            sourceData: nodeData
             columns: [
                 {role: "name",   label: i18n("Node"),   flex: 3},
                 {role: "cpu",    label: i18n("CPU"),     flex: 1},
@@ -105,7 +105,7 @@ PlasmaExtras.Representation {
 
         // ═══ Namespaces ═══
         MetricsTable {
-            model: namespaceModel
+            sourceData: namespaceData
             columns: [
                 {role: "name", label: i18n("Namespace"), flex: 3},
                 {role: "cpu",  label: i18n("CPU"),       flex: 1},
@@ -117,7 +117,7 @@ PlasmaExtras.Representation {
 
         // ═══ Deployments ═══
         MetricsTable {
-            model: deploymentModel
+            sourceData: deploymentData
             columns: [
                 {role: "name",      label: i18n("Deployment"), flex: 2},
                 {role: "namespace", label: i18n("NS"),         flex: 1},
@@ -130,7 +130,7 @@ PlasmaExtras.Representation {
 
         // ═══ Pods ═══
         MetricsTable {
-            model: podModel
+            sourceData: podData
             columns: [
                 {role: "name",      label: i18n("Pod"),  flex: 3},
                 {role: "namespace", label: i18n("NS"),   flex: 1},
