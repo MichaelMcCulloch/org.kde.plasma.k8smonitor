@@ -40,6 +40,7 @@ PlasmoidItem {
     property var namespaceData: []
     property var deploymentData: []
     property var unhealthyData: []
+    property bool k9sAvailable: false
 
     // ── Pending responses counter ──
     property int _pending: 0
@@ -55,6 +56,12 @@ PlasmoidItem {
             var stderr = data["stderr"]
 
             if (exitCode === 0 && stdout.trim()) {
+                // Check if this is the k9s availability check
+                if (sourceName.indexOf("which k9s") >= 0) {
+                    k9sAvailable = true
+                    disconnectSource(sourceName)
+                    return
+                }
                 try {
                     var r = JSON.parse(stdout.trim())
                     dispatch(r)
@@ -81,7 +88,10 @@ PlasmoidItem {
         onTriggered: fetchStatus()
     }
 
-    Component.onCompleted: fetchStatus()
+    Component.onCompleted: {
+        executable.exec("which k9s")
+        fetchStatus()
+    }
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {

@@ -52,6 +52,13 @@ PlasmaExtras.Representation {
                     enabled: !root.loading
                     PlasmaComponents.ToolTip { text: i18n("Refresh") }
                 }
+
+                PlasmaComponents.ToolButton {
+                    visible: k9sAvailable
+                    icon.name: "utilities-terminal"
+                    onClicked: executable.exec("konsole -e bash -c \"EDITOR='kate --block' k9s --insecure-skip-tls-verify\"")
+                    PlasmaComponents.ToolTip { text: i18n("Open k9s") }
+                }
             }
 
             // ── Tab bar ──
