@@ -94,6 +94,7 @@ PlasmaExtras.Representation {
             sourceData: nodeData
             columns: [
                 {role: "name",   label: i18n("Node"),   flex: 3},
+                {role: "status", label: i18n("Status"), flex: 1},
                 {role: "cpu",    label: i18n("CPU"),     flex: 1},
                 {role: "cpuPct", label: i18n("CPU%"),    flex: 1},
                 {role: "mem",    label: i18n("Mem"),     flex: 1},
@@ -121,6 +122,7 @@ PlasmaExtras.Representation {
             columns: [
                 {role: "name",      label: i18n("Deployment"), flex: 2},
                 {role: "namespace", label: i18n("NS"),         flex: 1},
+                {role: "status",    label: i18n("Status"),     flex: 1},
                 {role: "cpu",       label: i18n("CPU"),        flex: 1},
                 {role: "mem",       label: i18n("Mem"),        flex: 1},
                 {role: "pods",      label: i18n("Pods"),       flex: 1}
@@ -132,11 +134,12 @@ PlasmaExtras.Representation {
         MetricsTable {
             sourceData: podData
             columns: [
-                {role: "name",      label: i18n("Pod"),  flex: 3},
-                {role: "namespace", label: i18n("NS"),   flex: 1},
-                {role: "cpu",       label: i18n("CPU"),  flex: 1},
-                {role: "mem",       label: i18n("Mem"),  flex: 1},
-                {role: "age",       label: i18n("Age"),  flex: 1}
+                {role: "name",      label: i18n("Pod"),    flex: 3},
+                {role: "namespace", label: i18n("NS"),     flex: 1},
+                {role: "status",    label: i18n("Status"), flex: 1},
+                {role: "cpu",       label: i18n("CPU"),    flex: 1},
+                {role: "mem",       label: i18n("Mem"),    flex: 1},
+                {role: "age",       label: i18n("Age"),    flex: 1}
             ]
             emptyText: i18n("No pod metrics")
         }

@@ -30,26 +30,40 @@ if [ $PODS_EXIT -ne 0 ]; then
     exit $PODS_EXIT
 fi
 
-# --- Parse node metrics (merge top + age) ---
+# --- Parse node metrics (merge top + age + status) ---
 if [ -n "$NODES_RAW" ]; then
     NODES_TOP=$(echo "$NODES_RAW" | awk 'NF>=5 {print $1, $2, $3, $4, $5}' | \
         jq -Rsc '[split("\n")[] | select(length>0) | split(" ") |
             {name:.[0], cpu:.[1], cpuPct:.[2], mem:.[3], memPct:.[4]}]')
-    NODES_AGES=$(echo "$NODES_JSON" | jq -c "$AGE_FN"'[.items[] | {name: .metadata.name, age: (.metadata.creationTimestamp | age)}]')
-    NODES=$(jq -nc --argjson top "${NODES_TOP:-[]}" --argjson ages "${NODES_AGES:-[]}" '
-        [$top[] | . as $t | ($ages[] | select(.name == $t.name)).age // "?" | $t + {age: .}]')
+    NODES_META=$(echo "$NODES_JSON" | jq -c "$AGE_FN"'[.items[] | {
+        name: .metadata.name,
+        age: (.metadata.creationTimestamp | age),
+        status: (if [.status.conditions[]? | select(.type=="Ready" and .status=="True")] | length > 0 then "Ready" else "NotReady" end)
+    }]')
+    NODES=$(jq -nc --argjson top "${NODES_TOP:-[]}" --argjson meta "${NODES_META:-[]}" '
+        [$top[] | . as $t | ($meta[] | select(.name == $t.name)) // {age:"?",status:"?"} | $t + {age: .age, status: .status}]')
 else
     NODES="[]"
 fi
 
-# --- Parse pod metrics (merge top + age) ---
+# --- Parse pod metrics (merge top + age + status) ---
 if [ -n "$PODS_RAW" ]; then
     PODS_TOP=$(echo "$PODS_RAW" | awk 'NF>=4 {print $1, $2, $3, $4}' | \
         jq -Rsc '[split("\n")[] | select(length>0) | split(" ") |
             {namespace:.[0], name:.[1], cpu:.[2], mem:.[3]}]')
-    PODS_AGES=$(echo "$PODS_JSON" | jq -c "$AGE_FN"'[.items[] | {name: .metadata.name, ns: .metadata.namespace, age: (.metadata.creationTimestamp | age)}]')
-    PODS=$(jq -nc --argjson top "${PODS_TOP:-[]}" --argjson ages "${PODS_AGES:-[]}" '
-        [$top[] | . as $t | ($ages[] | select(.name == $t.name and .ns == $t.namespace)).age // "?" | $t + {age: .}]')
+    PODS_META=$(echo "$PODS_JSON" | jq -c "$AGE_FN"'[.items[] | {
+        name: .metadata.name,
+        ns: .metadata.namespace,
+        age: (.metadata.creationTimestamp | age),
+        status: (
+            if .metadata.deletionTimestamp then "Terminating"
+            elif [.status.containerStatuses[]? | .state.waiting.reason // empty] | length > 0
+                then ([.status.containerStatuses[] | .state.waiting.reason] | first)
+            else .status.phase end
+        )
+    }]')
+    PODS=$(jq -nc --argjson top "${PODS_TOP:-[]}" --argjson meta "${PODS_META:-[]}" '
+        [$top[] | . as $t | ($meta[] | select(.name == $t.name and .ns == $t.namespace)) // {age:"?",status:"?"} | $t + {age: .age, status: .status}]')
 else
     PODS="[]"
 fi
@@ -69,6 +83,7 @@ DEPLOYMENTS=$(echo "$PODS_JSON" | jq -c --argjson metrics "$PODS" '
         {
             namespace: .metadata.namespace,
             pod: .metadata.name,
+            status: .status.phase,
             deploy: (
                 [.metadata.ownerReferences[]? | select(.kind == "ReplicaSet")] |
                 if length > 0 then .[0].name | split("-") | .[:-1] | join("-")
@@ -84,6 +99,7 @@ DEPLOYMENTS=$(echo "$PODS_JSON" | jq -c --argjson metrics "$PODS" '
         {
             deploy: $o.deploy,
             namespace: $o.namespace,
+            podstatus: $o.status,
             cpu: (.cpu | gsub("[^0-9]";"") | tonumber),
             mem: (.mem | gsub("[^0-9]";"") | tonumber)
         }
@@ -94,7 +110,8 @@ DEPLOYMENTS=$(echo "$PODS_JSON" | jq -c --argjson metrics "$PODS" '
         namespace: .[0].namespace,
         cpu: ([.[].cpu] | add | tostring) + "m",
         mem: ([.[].mem] | add | tostring) + "Mi",
-        pods: length
+        pods: length,
+        status: (if [.[].podstatus | select(. != "Running")] | length > 0 then ([.[].podstatus | select(. != "Running")] | first) else "Running" end)
     }]') || DEPLOYMENTS="[]"
 
 # --- Unhealthy pods ---
