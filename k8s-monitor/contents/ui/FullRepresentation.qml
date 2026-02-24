@@ -41,7 +41,6 @@ PlasmaExtras.Representation {
                     Layout.fillWidth: true
                     level: 2
                     text: {
-                        if (root.loading) return i18n("Loading…")
                         if (root.errorText !== "") return i18n("Error")
                         return i18n("%1 pods", totalPods)
                     }
@@ -76,10 +75,10 @@ PlasmaExtras.Representation {
         text: root.errorText
     }
 
-    // ── Loading state ──
+    // ── Loading state (only on initial load when no data exists yet) ──
     PlasmaComponents.BusyIndicator {
         anchors.centerIn: parent
-        visible: root.loading
+        visible: root.loading && nodeData.length === 0 && podData.length === 0
         running: visible
     }
 
@@ -87,7 +86,7 @@ PlasmaExtras.Representation {
     StackLayout {
         anchors.fill: parent
         currentIndex: tabBar.currentIndex
-        visible: !root.loading && root.errorText === ""
+        visible: root.errorText === ""
 
         // ═══ Nodes ═══
         MetricsTable {
