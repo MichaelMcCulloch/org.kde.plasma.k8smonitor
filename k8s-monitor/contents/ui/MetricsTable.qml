@@ -145,8 +145,10 @@ ColumnLayout {
                 var va = a[role] !== undefined ? a[role] : ""
                 var vb = b[role] !== undefined ? b[role] : ""
 
-                var na = parseFloat(String(va).replace(/[^0-9.\-]/g, ""))
-                var nb = parseFloat(String(vb).replace(/[^0-9.\-]/g, ""))
+                var na = parseAge(String(va))
+                var nb = parseAge(String(vb))
+                if (isNaN(na)) na = parseFloat(String(va).replace(/[^0-9.\-]/g, ""))
+                if (isNaN(nb)) nb = parseFloat(String(vb).replace(/[^0-9.\-]/g, ""))
 
                 var result
                 if (!isNaN(na) && !isNaN(nb)) {
@@ -163,5 +165,16 @@ ColumnLayout {
         for (var j = 0; j < items.length; j++) {
             displayModel.append(items[j])
         }
+    }
+
+    // Convert age strings like "248d13h", "3h45m", "5m" to total minutes
+    function parseAge(s) {
+        var m = s.match(/^(\d+)d(\d+)h$/)
+        if (m) return parseInt(m[1]) * 1440 + parseInt(m[2]) * 60
+        m = s.match(/^(\d+)h(\d+)m$/)
+        if (m) return parseInt(m[1]) * 60 + parseInt(m[2])
+        m = s.match(/^(\d+)m$/)
+        if (m) return parseInt(m[1])
+        return NaN
     }
 }
