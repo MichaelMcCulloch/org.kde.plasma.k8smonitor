@@ -8,10 +8,10 @@ PlasmaExtras.Representation {
     id: fullRoot
 
     collapseMarginsHint: true
-    Layout.minimumWidth:  Kirigami.Units.gridUnit * 22
+    Layout.minimumWidth:  Kirigami.Units.gridUnit * 30
     Layout.minimumHeight: Kirigami.Units.gridUnit * 16
-    Layout.preferredWidth:  Kirigami.Units.gridUnit * 28
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 22
+    Layout.preferredWidth:  Kirigami.Units.gridUnit * 40
+    Layout.preferredHeight: Kirigami.Units.gridUnit * 24
 
     header: PlasmaExtras.PlasmoidHeading {
         contentItem: ColumnLayout {
