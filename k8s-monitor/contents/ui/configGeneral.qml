@@ -6,22 +6,8 @@ import org.kde.kirigami as Kirigami
 Kirigami.FormLayout {
     id: root
 
-    property alias cfg_resourceKind:    resourceKindField.text
-    property alias cfg_namespaces:      namespacesField.text
     property alias cfg_kubeConfig:      kubeConfigField.text
     property alias cfg_refreshInterval: refreshIntervalField.value
-
-    QQC2.TextField {
-        id: resourceKindField
-        Kirigami.FormData.label: i18n("Resource Kind:")
-        placeholderText: i18n("e.g., pods, deployments, services")
-    }
-
-    QQC2.TextField {
-        id: namespacesField
-        Kirigami.FormData.label: i18n("Namespaces:")
-        placeholderText: i18n("Comma-separated list or 'all' for all namespaces")
-    }
 
     QQC2.TextField {
         id: kubeConfigField

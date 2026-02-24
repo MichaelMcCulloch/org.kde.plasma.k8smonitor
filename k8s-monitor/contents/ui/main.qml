@@ -10,24 +10,23 @@ import org.kde.kirigami as Kirigami
 PlasmoidItem {
     id: root
 
-    // ── Compact / Full switching ──
     compactRepresentation: CompactRepresentation {}
     fullRepresentation: FullRepresentation {}
-    preferredRepresentation: fullRepresentation
 
     toolTipMainText: i18n("K8s Monitor")
     toolTipSubText: {
-        if (errorText !== "") return i18n("Error: %1", errorText);
-        return i18np("%1 resource", "%1 resources", resourceModel.count);
+        if (errorText !== "") return errorText
+        if (unhealthyModel.count > 0)
+            return i18np("%1 pod total, %2 unhealthy", "%1 pods total, %2 unhealthy", totalPods, unhealthyModel.count)
+        return i18np("%1 pod", "%1 pods", totalPods)
     }
 
-    // ── Shared state ──
     property string errorText: ""
     property bool loading: false
+    property int totalPods: 0
 
-    ListModel { id: resourceModel }
+    ListModel { id: unhealthyModel }
 
-    // ── Executable DataSource (Plasma 6 way via plasma5support) ──
     Plasma5Support.DataSource {
         id: executable
         engine: "executable"
@@ -42,70 +41,49 @@ PlasmoidItem {
                 try {
                     var result = JSON.parse(stdout.trim())
                     errorText = ""
-                    updateResourceModel(result.resources)
+                    totalPods = result.total || 0
+                    unhealthyModel.clear()
+                    if (result.unhealthy) {
+                        for (var i = 0; i < result.unhealthy.length; i++) {
+                            unhealthyModel.append(result.unhealthy[i])
+                        }
+                    }
                 } catch (e) {
-                    errorText = i18n("Failed to parse kubectl output")
+                    errorText = i18n("Failed to parse output")
                 }
             } else {
-                errorText = stderr.trim() || i18n("kubectl exited with code %1", exitCode)
+                errorText = stderr.trim() || i18n("kubectl error %1", exitCode)
             }
             loading = false
             disconnectSource(sourceName)
         }
 
-        function exec(cmd) {
-            connectSource(cmd)
-        }
+        function exec(cmd) { connectSource(cmd) }
     }
 
-    // ── Refresh timer ──
     Timer {
-        id: refreshTimer
         interval: plasmoid.configuration.refreshInterval * 1000
         running: true
         repeat: true
-        onTriggered: fetchK8sStatus()
+        onTriggered: fetchStatus()
     }
 
-    Component.onCompleted: fetchK8sStatus()
+    Component.onCompleted: fetchStatus()
 
-    // ── Context actions ──
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
-            text: i18n("Refresh Now")
+            text: i18n("Refresh")
             icon.name: "view-refresh"
-            onTriggered: fetchK8sStatus()
+            onTriggered: fetchStatus()
         }
     ]
 
-    // ── Logic ──
-    function fetchK8sStatus() {
+    function fetchStatus() {
         if (loading) return
         loading = true
-
         var scriptPath = Qt.resolvedUrl("../scripts/k8s-monitor.sh").toString()
-        // Strip the file:// prefix for shell execution
-        if (scriptPath.startsWith("file://")) {
-            scriptPath = scriptPath.substring(7)
-        }
-
-        var resourceKind = plasmoid.configuration.resourceKind || "pods"
-        var namespaces   = plasmoid.configuration.namespaces   || "all"
-        var kubeConfig   = plasmoid.configuration.kubeConfig   || ""
-
-        var cmd = "bash '" + scriptPath + "' '" + resourceKind + "' '" + namespaces + "' '" + kubeConfig + "'"
-        executable.exec(cmd)
-    }
-
-    function updateResourceModel(resources) {
-        resourceModel.clear()
-        if (!resources) return
-        for (var i = 0; i < resources.length; i++) {
-            resourceModel.append({
-                name:      resources[i].name      || "",
-                namespace: resources[i].namespace  || "",
-                status:    resources[i].status     || "N/A"
-            })
-        }
+        if (scriptPath.startsWith("file://")) scriptPath = scriptPath.substring(7)
+        var kubeConfig = plasmoid.configuration.kubeConfig || ""
+        executable.exec("bash '" + scriptPath + "' '" + kubeConfig + "'")
     }
 }

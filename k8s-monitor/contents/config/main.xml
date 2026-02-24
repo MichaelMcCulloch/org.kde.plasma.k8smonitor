@@ -6,12 +6,6 @@
   <kcfgfile name=""/>
 
   <group name="General">
-    <entry name="resourceKind" type="String">
-      <default>pods</default>
-    </entry>
-    <entry name="namespaces" type="String">
-      <default>all</default>
-    </entry>
     <entry name="kubeConfig" type="String">
       <default></default>
     </entry>

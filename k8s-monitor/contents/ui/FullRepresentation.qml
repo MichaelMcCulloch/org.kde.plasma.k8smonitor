@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
@@ -9,11 +8,10 @@ PlasmaExtras.Representation {
     id: fullRoot
 
     collapseMarginsHint: true
-
-    Layout.minimumWidth:  Kirigami.Units.gridUnit * 18
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 14
-    Layout.preferredWidth:  Kirigami.Units.gridUnit * 24
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 20
+    Layout.minimumWidth:  Kirigami.Units.gridUnit * 14
+    Layout.minimumHeight: Kirigami.Units.gridUnit * 8
+    Layout.preferredWidth:  Kirigami.Units.gridUnit * 18
+    Layout.preferredHeight: Kirigami.Units.gridUnit * 12
 
     header: PlasmaExtras.PlasmoidHeading {
         contentItem: RowLayout {
@@ -25,103 +23,92 @@ PlasmaExtras.Representation {
                 text: {
                     if (root.loading) return i18n("Loading…")
                     if (root.errorText !== "") return i18n("Error")
-                    return i18np("%1 resource", "%1 resources", resourceModel.count)
+                    return i18np("%1 pod running", "%1 pods running", totalPods)
                 }
             }
 
             PlasmaComponents.ToolButton {
                 icon.name: "view-refresh"
-                onClicked: root.fetchK8sStatus()
-                PlasmaComponents.ToolTip { text: i18n("Refresh") }
+                onClicked: root.fetchStatus()
                 enabled: !root.loading
+                PlasmaComponents.ToolTip { text: i18n("Refresh") }
             }
         }
     }
 
-    // ── Error banner ──
-    Kirigami.InlineMessage {
-        id: errorBanner
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Kirigami.Units.smallSpacing
+
+        // Error
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: root.errorText !== ""
+            type: Kirigami.MessageType.Error
+            text: root.errorText
         }
-        visible: root.errorText !== ""
-        type: Kirigami.MessageType.Error
-        text: root.errorText
-    }
 
-    // ── Loading indicator ──
-    PlasmaComponents.BusyIndicator {
-        anchors.centerIn: parent
-        visible: root.loading && resourceModel.count === 0
-        running: visible
-    }
-
-    // ── Empty state ──
-    PlasmaExtras.PlaceholderMessage {
-        anchors.centerIn: parent
-        visible: !root.loading && root.errorText === "" && resourceModel.count === 0
-        text: i18n("No resources found")
-        iconName: "edit-none"
-    }
-
-    // ── Resource list ──
-    PlasmaComponents.ScrollView {
-        anchors {
-            top: errorBanner.visible ? errorBanner.bottom : parent.top
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-            topMargin: errorBanner.visible ? Kirigami.Units.smallSpacing : 0
+        // Loading
+        PlasmaComponents.BusyIndicator {
+            Layout.alignment: Qt.AlignHCenter
+            visible: root.loading && totalPods === 0
+            running: visible
         }
-        visible: resourceModel.count > 0
 
-        ListView {
-            id: resourceList
-            model: resourceModel
-            clip: true
+        // All healthy
+        PlasmaExtras.PlaceholderMessage {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: !root.loading && root.errorText === "" && unhealthyModel.count === 0 && totalPods > 0
+            text: i18n("All pods healthy")
+            iconName: "dialog-ok"
+        }
 
-            delegate: PlasmaExtras.ExpandableListItem {
-                title: model.name
-                subtitle: model.namespace ? i18n("Namespace: %1", model.namespace) : ""
-                icon: statusIcon(model.status)
+        // No pods
+        PlasmaExtras.PlaceholderMessage {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: !root.loading && root.errorText === "" && totalPods === 0
+            text: i18n("No pods found")
+            iconName: "edit-none"
+        }
 
-                customExpandedViewContent: Component {
-                    ColumnLayout {
-                        spacing: Kirigami.Units.smallSpacing
+        // Unhealthy pods list
+        Kirigami.Heading {
+            level: 4
+            text: i18np("%1 unhealthy pod", "%1 unhealthy pods", unhealthyModel.count)
+            color: Kirigami.Theme.negativeTextColor
+            visible: unhealthyModel.count > 0
+            Layout.fillWidth: true
+        }
 
+        PlasmaComponents.ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: unhealthyModel.count > 0
+
+            ListView {
+                model: unhealthyModel
+                clip: true
+                delegate: PlasmaComponents.ItemDelegate {
+                    width: ListView.view.width
+                    contentItem: ColumnLayout {
+                        spacing: 0
                         PlasmaComponents.Label {
-                            text: i18n("Status: %1", model.status)
+                            text: model.name
+                            elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
-
                         PlasmaComponents.Label {
-                            text: i18n("Name: %1", model.name)
-                            Layout.fillWidth: true
+                            text: (model.namespace || "") + " · " + (model.status || "Unknown")
                             opacity: 0.7
-                        }
-
-                        PlasmaComponents.Label {
-                            visible: model.namespace !== ""
-                            text: i18n("Namespace: %1", model.namespace)
+                            font: Kirigami.Theme.smallFont
+                            elide: Text.ElideRight
                             Layout.fillWidth: true
-                            opacity: 0.7
                         }
                     }
                 }
             }
-        }
-    }
-
-    function statusIcon(status) {
-        switch (status) {
-            case "Running":     return "media-playback-start"
-            case "Succeeded":   return "dialog-ok"
-            case "Pending":     return "chronometer"
-            case "Failed":      return "dialog-error"
-            case "Unknown":     return "dialog-question"
-            default:            return "dialog-information"
         }
     }
 }
