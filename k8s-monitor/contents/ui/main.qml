@@ -24,6 +24,8 @@ PlasmoidItem {
     property string errorText: ""
     property bool loading: false
     property int totalPods: 0
+    property string totalCpu: "0m"
+    property string totalMem: "0Mi"
 
     ListModel { id: nodeModel }
     ListModel { id: podModel }
@@ -52,6 +54,16 @@ PlasmoidItem {
                     fillModel(namespaceModel, r.namespaces || [])
                     fillModel(deploymentModel, r.deployments || [])
                     fillModel(unhealthyModel, r.unhealthy || [])
+
+                    // Sum CPU/mem across nodes
+                    var cpuSum = 0, memSum = 0
+                    var nodes = r.nodes || []
+                    for (var i = 0; i < nodes.length; i++) {
+                        cpuSum += parseInt(String(nodes[i].cpu).replace(/[^0-9]/g, "")) || 0
+                        memSum += parseInt(String(nodes[i].mem).replace(/[^0-9]/g, "")) || 0
+                    }
+                    totalCpu = cpuSum >= 1000 ? (cpuSum / 1000).toFixed(1) + "c" : cpuSum + "m"
+                    totalMem = memSum >= 1024 ? (memSum / 1024).toFixed(1) + "Gi" : memSum + "Mi"
                 } catch (e) {
                     errorText = i18n("Parse error: %1", e.message)
                 }

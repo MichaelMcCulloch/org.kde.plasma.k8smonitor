@@ -24,16 +24,21 @@ MouseArea {
             Layout.preferredWidth: height
         }
 
-        PlasmaComponents.Label {
-            text: {
-                if (root.errorText !== "") return "!"
-                if (unhealthyModel.count > 0) return totalPods + " ⚠" + unhealthyModel.count
-                return String(totalPods)
-            }
-            font.bold: unhealthyModel.count > 0
-            color: unhealthyModel.count > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+        ColumnLayout {
+            spacing: 0
             Layout.fillHeight: true
-            verticalAlignment: Text.AlignVCenter
+
+            PlasmaComponents.Label {
+                text: root.errorText !== "" ? "!" : totalCpu
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                color: unhealthyModel.count > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+            }
+
+            PlasmaComponents.Label {
+                text: root.errorText !== "" ? "" : totalMem
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                color: unhealthyModel.count > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+            }
         }
     }
 }
