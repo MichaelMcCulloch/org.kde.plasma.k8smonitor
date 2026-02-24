@@ -17,14 +17,18 @@ PlasmoidItem {
     toolTipSubText: {
         if (errorText !== "") return errorText
         if (unhealthyModel.count > 0)
-            return i18np("%1 pod total, %2 unhealthy", "%1 pods total, %2 unhealthy", totalPods, unhealthyModel.count)
-        return i18np("%1 pod", "%1 pods", totalPods)
+            return i18n("%1 pods · %2 unhealthy", totalPods, unhealthyModel.count)
+        return i18n("%1 pods · all healthy", totalPods)
     }
 
     property string errorText: ""
     property bool loading: false
     property int totalPods: 0
 
+    ListModel { id: nodeModel }
+    ListModel { id: podModel }
+    ListModel { id: namespaceModel }
+    ListModel { id: deploymentModel }
     ListModel { id: unhealthyModel }
 
     Plasma5Support.DataSource {
@@ -39,17 +43,17 @@ PlasmoidItem {
 
             if (exitCode === 0) {
                 try {
-                    var result = JSON.parse(stdout.trim())
+                    var r = JSON.parse(stdout.trim())
                     errorText = ""
-                    totalPods = result.total || 0
-                    unhealthyModel.clear()
-                    if (result.unhealthy) {
-                        for (var i = 0; i < result.unhealthy.length; i++) {
-                            unhealthyModel.append(result.unhealthy[i])
-                        }
-                    }
+                    totalPods = r.total || 0
+
+                    fillModel(nodeModel, r.nodes || [])
+                    fillModel(podModel, r.pods || [])
+                    fillModel(namespaceModel, r.namespaces || [])
+                    fillModel(deploymentModel, r.deployments || [])
+                    fillModel(unhealthyModel, r.unhealthy || [])
                 } catch (e) {
-                    errorText = i18n("Failed to parse output")
+                    errorText = i18n("Parse error: %1", e.message)
                 }
             } else {
                 errorText = stderr.trim() || i18n("kubectl error %1", exitCode)
@@ -85,5 +89,12 @@ PlasmoidItem {
         if (scriptPath.startsWith("file://")) scriptPath = scriptPath.substring(7)
         var kubeConfig = plasmoid.configuration.kubeConfig || ""
         executable.exec("bash '" + scriptPath + "' '" + kubeConfig + "'")
+    }
+
+    function fillModel(model, arr) {
+        model.clear()
+        for (var i = 0; i < arr.length; i++) {
+            model.append(arr[i])
+        }
     }
 }

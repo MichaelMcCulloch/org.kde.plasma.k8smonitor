@@ -8,107 +8,135 @@ PlasmaExtras.Representation {
     id: fullRoot
 
     collapseMarginsHint: true
-    Layout.minimumWidth:  Kirigami.Units.gridUnit * 14
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 8
-    Layout.preferredWidth:  Kirigami.Units.gridUnit * 18
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 12
+    Layout.minimumWidth:  Kirigami.Units.gridUnit * 22
+    Layout.minimumHeight: Kirigami.Units.gridUnit * 16
+    Layout.preferredWidth:  Kirigami.Units.gridUnit * 28
+    Layout.preferredHeight: Kirigami.Units.gridUnit * 22
 
     header: PlasmaExtras.PlasmoidHeading {
-        contentItem: RowLayout {
-            spacing: Kirigami.Units.smallSpacing
+        contentItem: ColumnLayout {
+            spacing: 0
 
-            Kirigami.Heading {
+            // ── Unhealthy banner ──
+            Kirigami.InlineMessage {
                 Layout.fillWidth: true
-                level: 2
+                visible: unhealthyModel.count > 0
+                type: Kirigami.MessageType.Error
                 text: {
-                    if (root.loading) return i18n("Loading…")
-                    if (root.errorText !== "") return i18n("Error")
-                    return i18np("%1 pod running", "%1 pods running", totalPods)
+                    var names = []
+                    for (var i = 0; i < unhealthyModel.count; i++)
+                        names.push(unhealthyModel.get(i).name)
+                    return i18np("%1 unhealthy pod: %2",
+                                "%1 unhealthy pods: %2",
+                                unhealthyModel.count,
+                                names.join(", "))
                 }
             }
 
-            PlasmaComponents.ToolButton {
-                icon.name: "view-refresh"
-                onClicked: root.fetchStatus()
-                enabled: !root.loading
-                PlasmaComponents.ToolTip { text: i18n("Refresh") }
+            // ── Header row ──
+            RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Heading {
+                    Layout.fillWidth: true
+                    level: 2
+                    text: {
+                        if (root.loading) return i18n("Loading…")
+                        if (root.errorText !== "") return i18n("Error")
+                        return i18n("%1 pods", totalPods)
+                    }
+                }
+
+                PlasmaComponents.ToolButton {
+                    icon.name: "view-refresh"
+                    onClicked: root.fetchStatus()
+                    enabled: !root.loading
+                    PlasmaComponents.ToolTip { text: i18n("Refresh") }
+                }
+            }
+
+            // ── Tab bar ──
+            PlasmaComponents.TabBar {
+                id: tabBar
+                Layout.fillWidth: true
+
+                PlasmaComponents.TabButton { text: i18n("Nodes") }
+                PlasmaComponents.TabButton { text: i18n("Namespaces") }
+                PlasmaComponents.TabButton { text: i18n("Deployments") }
+                PlasmaComponents.TabButton { text: i18n("Pods") }
             }
         }
     }
 
-    ColumnLayout {
+    // ── Error state ──
+    Kirigami.InlineMessage {
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        visible: root.errorText !== "" && !root.loading
+        type: Kirigami.MessageType.Error
+        text: root.errorText
+    }
+
+    // ── Loading state ──
+    PlasmaComponents.BusyIndicator {
+        anchors.centerIn: parent
+        visible: root.loading
+        running: visible
+    }
+
+    // ── Tab content ──
+    StackLayout {
         anchors.fill: parent
-        spacing: Kirigami.Units.smallSpacing
+        currentIndex: tabBar.currentIndex
+        visible: !root.loading && root.errorText === ""
 
-        // Error
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            visible: root.errorText !== ""
-            type: Kirigami.MessageType.Error
-            text: root.errorText
+        // ═══ Nodes ═══
+        MetricsTable {
+            model: nodeModel
+            columns: [
+                {role: "name",   label: i18n("Node"),   flex: 3},
+                {role: "cpu",    label: i18n("CPU"),     flex: 1},
+                {role: "cpuPct", label: i18n("CPU%"),    flex: 1},
+                {role: "mem",    label: i18n("Mem"),     flex: 1},
+                {role: "memPct", label: i18n("Mem%"),    flex: 1}
+            ]
+            emptyText: i18n("No node metrics (is metrics-server running?)")
         }
 
-        // Loading
-        PlasmaComponents.BusyIndicator {
-            Layout.alignment: Qt.AlignHCenter
-            visible: root.loading && totalPods === 0
-            running: visible
+        // ═══ Namespaces ═══
+        MetricsTable {
+            model: namespaceModel
+            columns: [
+                {role: "name", label: i18n("Namespace"), flex: 3},
+                {role: "cpu",  label: i18n("CPU"),       flex: 1},
+                {role: "mem",  label: i18n("Mem"),       flex: 1},
+                {role: "pods", label: i18n("Pods"),      flex: 1}
+            ]
+            emptyText: i18n("No namespace data")
         }
 
-        // All healthy
-        PlasmaExtras.PlaceholderMessage {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: !root.loading && root.errorText === "" && unhealthyModel.count === 0 && totalPods > 0
-            text: i18n("All pods healthy")
-            iconName: "dialog-ok"
+        // ═══ Deployments ═══
+        MetricsTable {
+            model: deploymentModel
+            columns: [
+                {role: "name",      label: i18n("Deployment"), flex: 2},
+                {role: "namespace", label: i18n("NS"),         flex: 1},
+                {role: "cpu",       label: i18n("CPU"),        flex: 1},
+                {role: "mem",       label: i18n("Mem"),        flex: 1},
+                {role: "pods",      label: i18n("Pods"),       flex: 1}
+            ]
+            emptyText: i18n("No deployment data")
         }
 
-        // No pods
-        PlasmaExtras.PlaceholderMessage {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: !root.loading && root.errorText === "" && totalPods === 0
-            text: i18n("No pods found")
-            iconName: "edit-none"
-        }
-
-        // Unhealthy pods list
-        Kirigami.Heading {
-            level: 4
-            text: i18np("%1 unhealthy pod", "%1 unhealthy pods", unhealthyModel.count)
-            color: Kirigami.Theme.negativeTextColor
-            visible: unhealthyModel.count > 0
-            Layout.fillWidth: true
-        }
-
-        PlasmaComponents.ScrollView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: unhealthyModel.count > 0
-
-            ListView {
-                model: unhealthyModel
-                clip: true
-                delegate: PlasmaComponents.ItemDelegate {
-                    width: ListView.view.width
-                    contentItem: ColumnLayout {
-                        spacing: 0
-                        PlasmaComponents.Label {
-                            text: model.name
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        PlasmaComponents.Label {
-                            text: (model.namespace || "") + " · " + (model.status || "Unknown")
-                            opacity: 0.7
-                            font: Kirigami.Theme.smallFont
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                    }
-                }
-            }
+        // ═══ Pods ═══
+        MetricsTable {
+            model: podModel
+            columns: [
+                {role: "name",      label: i18n("Pod"),  flex: 3},
+                {role: "namespace", label: i18n("NS"),   flex: 1},
+                {role: "cpu",       label: i18n("CPU"),  flex: 1},
+                {role: "mem",       label: i18n("Mem"),  flex: 1}
+            ]
+            emptyText: i18n("No pod metrics")
         }
     }
 }
