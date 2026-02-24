@@ -27,13 +27,27 @@ Item {
             Layout.fillHeight: true
 
             PlasmaComponents.Label {
-                text: root.errorText !== "" ? "!" : totalCpu
-                color: unhealthyData.length > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                text: {
+                    if (root.errorText !== "") return "!"
+                    if (unhealthyData.length > 0)
+                        return (totalPods - unhealthyData.length) + ":" + unhealthyData.length
+                    return String(totalPods)
+                }
+                color: unhealthyData.length > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.positiveTextColor
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
+                font.bold: true
+            }
+
+            PlasmaComponents.Label {
+                text: root.errorText !== "" ? "" : totalCpu
+                color: Kirigami.Theme.textColor
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
             }
 
             PlasmaComponents.Label {
                 text: root.errorText !== "" ? "" : totalMem
-                color: unhealthyData.length > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                color: Kirigami.Theme.textColor
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
             }
         }
     }
