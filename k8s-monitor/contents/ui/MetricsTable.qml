@@ -54,7 +54,6 @@ ColumnLayout {
                     text: modelData.label + (metricsRoot.sortRole === modelData.role
                         ? (metricsRoot.sortAscending ? " ▲" : " ▼") : "")
                     font.bold: true
-                    font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                     opacity: metricsRoot.sortRole === modelData.role ? 1.0 : 0.7
                     elide: Text.ElideRight
                     horizontalAlignment: modelData.flex >= 2 ? Text.AlignLeft : Text.AlignRight
@@ -115,8 +114,6 @@ ColumnLayout {
                                 return v ? (v[modelData.role] !== undefined ? String(v[modelData.role]) : "") : ""
                             }
                             text: cellValue
-                            elide: Text.ElideMiddle
-                            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                             Layout.fillWidth: modelData.flex >= 2
                             Layout.preferredWidth: modelData.flex >= 2 ? -1 : Kirigami.Units.gridUnit * 4
                             horizontalAlignment: modelData.flex >= 2 ? Text.AlignLeft : Text.AlignRight
