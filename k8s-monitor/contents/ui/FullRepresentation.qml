@@ -97,7 +97,8 @@ PlasmaExtras.Representation {
                 {role: "cpu",    label: i18n("CPU"),     flex: 1},
                 {role: "cpuPct", label: i18n("CPU%"),    flex: 1},
                 {role: "mem",    label: i18n("Mem"),     flex: 1},
-                {role: "memPct", label: i18n("Mem%"),    flex: 1}
+                {role: "memPct", label: i18n("Mem%"),    flex: 1},
+                {role: "age",    label: i18n("Age"),     flex: 1}
             ]
             emptyText: i18n("No node metrics (is metrics-server running?)")
         }
@@ -134,7 +135,8 @@ PlasmaExtras.Representation {
                 {role: "name",      label: i18n("Pod"),  flex: 3},
                 {role: "namespace", label: i18n("NS"),   flex: 1},
                 {role: "cpu",       label: i18n("CPU"),  flex: 1},
-                {role: "mem",       label: i18n("Mem"),  flex: 1}
+                {role: "mem",       label: i18n("Mem"),  flex: 1},
+                {role: "age",       label: i18n("Age"),  flex: 1}
             ]
             emptyText: i18n("No pod metrics")
         }

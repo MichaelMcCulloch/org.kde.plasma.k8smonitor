@@ -13,8 +13,12 @@ fi
 
 k() { kubectl "${KUBECTL_ARGS[@]}" "$@"; }
 
+# --- Age formatter (jq function) ---
+AGE_FN='def age: (now - (. | fromdateiso8601)) | if . >= 86400 then "\(. / 86400 | floor)d\(. % 86400 / 3600 | floor)h" elif . >= 3600 then "\(. / 3600 | floor)h\(. % 3600 / 60 | floor)m" else "\(. / 60 | floor)m" end;'
+
 # --- Gather raw data ---
 NODES_RAW=$(k top nodes --no-headers 2>/dev/null || true)
+NODES_JSON=$(k get nodes -o json 2>/dev/null) || NODES_JSON='{"items":[]}'
 
 PODS_RAW=$(k top pods --all-namespaces --no-headers 2>&1)
 PODS_EXIT=$?
@@ -26,21 +30,29 @@ if [ $PODS_EXIT -ne 0 ]; then
     exit $PODS_EXIT
 fi
 
-# --- Parse node metrics ---
+# --- Parse node metrics (merge top + age) ---
 if [ -n "$NODES_RAW" ]; then
-    NODES=$(echo "$NODES_RAW" | awk 'NF>=5 {print $1, $2, $3, $4, $5}' | \
+    NODES_TOP=$(echo "$NODES_RAW" | awk 'NF>=5 {print $1, $2, $3, $4, $5}' | \
         jq -Rsc '[split("\n")[] | select(length>0) | split(" ") |
             {name:.[0], cpu:.[1], cpuPct:.[2], mem:.[3], memPct:.[4]}]')
+    NODES_AGES=$(echo "$NODES_JSON" | jq -c "$AGE_FN"'[.items[] | {name: .metadata.name, age: (.metadata.creationTimestamp | age)}]')
+    NODES=$(jq -nc --argjson top "${NODES_TOP:-[]}" --argjson ages "${NODES_AGES:-[]}" '
+        [$top[] | . as $t | ($ages[] | select(.name == $t.name)).age // "?" | $t + {age: .}]')
+else
+    NODES="[]"
 fi
-: "${NODES:=[]}"
 
-# --- Parse pod metrics ---
+# --- Parse pod metrics (merge top + age) ---
 if [ -n "$PODS_RAW" ]; then
-    PODS=$(echo "$PODS_RAW" | awk 'NF>=4 {print $1, $2, $3, $4}' | \
+    PODS_TOP=$(echo "$PODS_RAW" | awk 'NF>=4 {print $1, $2, $3, $4}' | \
         jq -Rsc '[split("\n")[] | select(length>0) | split(" ") |
             {namespace:.[0], name:.[1], cpu:.[2], mem:.[3]}]')
+    PODS_AGES=$(echo "$PODS_JSON" | jq -c "$AGE_FN"'[.items[] | {name: .metadata.name, ns: .metadata.namespace, age: (.metadata.creationTimestamp | age)}]')
+    PODS=$(jq -nc --argjson top "${PODS_TOP:-[]}" --argjson ages "${PODS_AGES:-[]}" '
+        [$top[] | . as $t | ($ages[] | select(.name == $t.name and .ns == $t.namespace)).age // "?" | $t + {age: .}]')
+else
+    PODS="[]"
 fi
-: "${PODS:=[]}"
 
 # --- Aggregate by namespace ---
 NAMESPACES=$(echo "$PODS" | jq -c '
