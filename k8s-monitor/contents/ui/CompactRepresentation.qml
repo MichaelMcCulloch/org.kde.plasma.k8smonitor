@@ -4,24 +4,22 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 
-MouseArea {
+Item {
     id: compactRoot
 
-    property bool wasExpanded: false
-    acceptedButtons: Qt.LeftButton
-    hoverEnabled: true
-
-    onPressed: wasExpanded = root.expanded
-    onClicked: root.expanded = !wasExpanded
+    Layout.preferredWidth: rowContent.implicitWidth + Kirigami.Units.smallSpacing * 2
 
     RowLayout {
+        id: rowContent
         anchors.fill: parent
         spacing: Kirigami.Units.smallSpacing
 
-        Kirigami.Icon {
-            source: root.errorText !== "" ? "dialog-error" : "applications-system"
+        Image {
+            source: Qt.resolvedUrl("Kubernetes_logo.svg")
             Layout.fillHeight: true
             Layout.preferredWidth: height
+            fillMode: Image.PreserveAspectFit
+            sourceSize.height: height
         }
 
         ColumnLayout {
@@ -30,15 +28,21 @@ MouseArea {
 
             PlasmaComponents.Label {
                 text: root.errorText !== "" ? "!" : totalCpu
-                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                 color: unhealthyData.length > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             }
 
             PlasmaComponents.Label {
                 text: root.errorText !== "" ? "" : totalMem
-                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                 color: unhealthyData.length > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
             }
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        property bool wasExpanded: false
+        onPressed: wasExpanded = root.expanded
+        onClicked: root.expanded = !wasExpanded
     }
 }
