@@ -94,7 +94,7 @@ meta-pods)
             }]
         ),
         unhealthy: [.items[] |
-            select(.status.phase != "Running" and .status.phase != "Succeeded") |
+            select(.status.phase != "Running" and .status.phase != "Succeeded" and (.metadata.deletionTimestamp | not)) |
             {name: .metadata.name, namespace: .metadata.namespace, status: .status.phase}]
     }'
     ;;
